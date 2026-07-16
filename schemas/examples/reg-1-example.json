@@ -1,0 +1,118 @@
+{
+  "schema_version": "exp-reg/1",
+  "id": "cache-hitrate-1",
+  "title": "Does an LRU eviction policy beat FIFO on hit rate for the pinned request trace?",
+  "hypotheses": [
+    "H1: LRU achieves a higher hit rate than FIFO on the pinned trace at equal cache size."
+  ],
+  "prereg_doc": {
+    "path": "prereg/cache-hitrate-1.md",
+    "anchors": [
+      "design",
+      "analysis"
+    ],
+    "sha256": "efa6ba561587d1d0f9c85086bb38f5bf80bb6717e4da83d3ff0ef1418eddcd55"
+  },
+  "design": {
+    "independent_vars": [
+      {
+        "name": "policy",
+        "levels": [
+          "fifo",
+          "lru"
+        ]
+      }
+    ],
+    "dependent_vars": [
+      {
+        "name": "hit_rate",
+        "unit": "fraction",
+        "better": "higher",
+        "definition": "cache hits / total lookups over the pinned trace"
+      }
+    ],
+    "arms_mandatory_baselines": [
+      "fifo (mandatory baseline)",
+      "lru"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "n_planned": {
+      "fifo": 10000,
+      "lru": 10000
+    }
+  },
+  "pins": {
+    "primary_model_hash": "705307dd971104b5b97bea237df11703a681e10ec2f61e6b06bcd8e5f33c7f71",
+    "corpus_hashes": {
+      "request-trace": "a74f39491abfb2dbb08db0780b7f630dfb0f9118673e10d8314e1b296544b3cb"
+    },
+    "analysis_script": {
+      "path": "analysis/hitrate.py",
+      "sha256": "1d191ff1bed241db3089a04ceb67ddf5513bbafb652d5381dd31026a0daae24c",
+      "output_fields": [
+        "/hit_rate",
+        "/n"
+      ]
+    }
+  },
+  "analysis_plan_ref": {
+    "path": "prereg/cache-hitrate-1.md",
+    "anchor": "analysis",
+    "sha256": "efa6ba561587d1d0f9c85086bb38f5bf80bb6717e4da83d3ff0ef1418eddcd55"
+  },
+  "endpoints": [
+    {
+      "id": "E1",
+      "role": "primary",
+      "metric": "/hit_rate",
+      "test": "paired bootstrap on per-item hits, 10000 resamples, two-sided",
+      "smallest_effect_of_interest": {
+        "type": "absolute-difference",
+        "value": 0.02
+      },
+      "wilson_gate": {
+        "threshold": 0.5,
+        "n_planned": 10000,
+        "expected_rate": 0.6
+      }
+    }
+  ],
+  "verdict_rules": [
+    {
+      "verdict": "PASS",
+      "when": {
+        "E1": "lower_ci > 0.02"
+      }
+    },
+    {
+      "verdict": "NULL",
+      "when": {
+        "E1": "ci contains 0"
+      }
+    },
+    {
+      "verdict": "FAIL",
+      "when": {
+        "E1": "upper_ci < 0"
+      }
+    }
+  ],
+  "kill_criterion_verbatim": "Halt and record INSTRUMENT-INVALID if the trace replay drops >1% of pinned requests on any seed.",
+  "extrapolation_envelope_verbatim": "Result speaks only to this trace at this cache size; no claim is made about other workloads or sizes.",
+  "budget": {
+    "usd_cap": 5,
+    "wall_clock_cap_hours": 2,
+    "maintainer_signoff": {
+      "by": "reviewer-1",
+      "date": "2020-01-01T00:00:00Z"
+    }
+  },
+  "status": "FROZEN",
+  "frozen_sha256": "8c46b2ecfddabe70283f818547996c548ae60a03dd61ee9799e49403438626a4",
+  "frozen_at": "2020-01-02T00:00:00Z",
+  "frozen_by": "reviewer-1"
+}

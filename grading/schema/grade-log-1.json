@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grade-log-1.json",
+  "title": "grade-log/1 run-record — one line in results-log/<id>.jsonl. Event-conditional requirements (run => phase/config/metrics/exit; supersede => target exit != ok) and the raw-metrics-only rule are enforced by log_append.py, not by this schema (which carries the field shapes). RETRY SUPERSESSION: a run row may carry `supersedes`, a list of row hashes (sha256 of the replaced line's exact bytes incl. newline — the same row identity as prev_sha256); log_append enforces run-event-only, a mandatory reason, and targets that are existing exit:'ok' run rows of the SAME config.arm and phase, not already superseded (self/forward/cyclic references are structurally impossible: a target must already be a chain line). This is the ONLY lawful way to replace a successful row — event:'supersede' still refuses exit:'ok' targets, so a success can never be voided WITHOUT its replacement row in the same append. ROWS-ARTIFACTS CONVENTION: a ROW-HEAVY run record (per-item rows too large for metrics and excluded from the record top level by additionalProperties:false) declares its rows via EXACTLY ONE artifacts entry {path, sha256, role:'rows'} pointing at the per-item rows JSONL; verdict_gen.py step 5 loads that file, re-verifies its sha256 fail-closed, and feeds the EXPANDED ROWS — never the record line — to the pinned analysis on stdin. A run record WITHOUT a role:'rows' entry keeps the record-line stdin behaviour byte-identically; presence of the marked entry is the sole discriminator (nothing is inferred from filenames or metrics). SCOPE: role:'rows' and role:'sidecar' are RUN-record markers ONLY — the if/else conditional below rejects them on every other event (the empty enum admits no value); a rows artifact backs at most one eligible run's expansion, and every expanded row must be a strict finite JSON object. PAIRED ROWS+SIDECAR CONVENTION: an analysis whose frozen input contract is (per-item rows + run sidecar) TOGETHER declares BOTH via EXACTLY ONE role:'rows' entry AND EXACTLY ONE role:'sidecar' entry on the same run record; verdict_gen step 5a re-verifies BOTH pins fail-closed and feeds the RECORD LINE (a bare rows expansion would strand the sidecar). A role:'sidecar' entry WITHOUT its role:'rows' partner is unintelligible and refuses. NOTE ON ROLES: the `runner` pattern embeds the configurable role set from config.py (ROLES); keep the two in sync.",
+  "type": "object",
+  "required": ["schema_version", "seq", "prev_sha256", "ts", "experiment", "event", "runner", "prereg_hash"],
+  "additionalProperties": false,
+  "if": { "required": ["event"], "properties": { "event": { "const": "run" } } },
+  "else": {
+    "description": "Scope guard: on any non-run event an artifacts entry may not carry a role (empty enum = no lawful value). additionalProperties:false stays effective at the top level; this branch only constrains further.",
+    "properties": {
+      "artifacts": { "items": { "properties": { "role": { "enum": [] } } } }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": "grade-log/1" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "prev_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ts": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "experiment": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "event": { "enum": ["run", "status", "unblind", "audit-ref", "note", "supersede"] },
+    "phase": { "enum": ["smoke", "mock", "exploratory", "final"] },
+    "runner": { "type": "string", "pattern": "^(runner|auditor|reviewer|coordinator|writer)-[0-9]+$" },
+    "prereg_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "config": { "type": "object" },
+    "config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "pins_observed": { "type": "object" },
+    "metrics": { "type": "object" },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usd": { "type": "number", "minimum": 0 },
+        "compute_hours": { "type": "number", "minimum": 0 },
+        "cumulative_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "role": { "enum": ["rows", "sidecar"] }
+        }
+      }
+    },
+    "exit": { "enum": ["ok", "error", "budget-halt", "killed"] },
+    "error": { "type": ["string", "null"] },
+    "from": { "type": "string" },
+    "to": { "type": "string" },
+    "note": { "type": "string" },
+    "target_seq": { "type": "integer", "minimum": 0 },
+    "reason": { "type": "string", "minLength": 1 },
+    "supersedes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "audit_path": { "type": "string" },
+    "audit_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

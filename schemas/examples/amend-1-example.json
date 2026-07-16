@@ -1,0 +1,17 @@
+{
+  "schema_version": "exp-amend/1",
+  "experiment": "cache-hitrate-1",
+  "seq": 1,
+  "date": "2020-01-04T00:00:00Z",
+  "author": "reviewer-1",
+  "kind": "ops",
+  "rationale": "Raise the wall-clock cap; the trace replay is slower on the shared runner than the pilot suggested. No design change.",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/budget/wall_clock_cap_hours",
+      "value": 4
+    }
+  ],
+  "unblinding_state_at_write": "pre"
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "exp-log-1.json",
+  "title": "exp-log/1 run-record: one line in an append-only, hash-chained JSONL log per experiment. Each line links to the frozen pre-registration by hash (prereg_hash) and chains to the previous line (prev_sha256). Field shapes only; event-conditional requirements (run => phase/config/metrics/exit; supersede => target row is a same-config successful run; reuse => a block matching a frozen exp-reg/2 reused_from declaration), the raw-metrics-only rule, retry supersession, and the rows/sidecar externalization convention are enforced by the append tool and re-verified fail-closed by the verdict tool. See SPEC.md sections 'Run log', 'Retry supersession', and 'Rows and sidecar externalization'. The if/else guard below is load-bearing: role:'rows' and role:'sidecar' artifact markers are RUN-record-only (on any non-run event the empty enum admits no value).",
+  "type": "object",
+  "required": ["schema_version", "seq", "prev_sha256", "ts", "experiment", "event", "runner", "prereg_hash"],
+  "additionalProperties": false,
+  "if": { "required": ["event"], "properties": { "event": { "const": "run" } } },
+  "else": {
+    "description": "Scope guard: on any non-run event an artifacts entry may not carry role:'rows' or role:'sidecar' (empty enum = no lawful value). additionalProperties:false stays effective at the top level; this branch only constrains further.",
+    "properties": {
+      "artifacts": { "items": { "properties": { "role": { "enum": [] } } } }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": "exp-log/1" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "prev_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ts": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "experiment": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "event": { "enum": ["run", "status", "unblind", "audit-ref", "note", "supersede", "reuse"] },
+    "phase": { "enum": ["smoke", "mock", "exploratory", "final"] },
+    "runner": { "type": "string", "minLength": 1, "description": "Actor id that wrote this line (person, CI job, or agent). Free-form; adopters MAY constrain to a configured actor set in their tooling (see SPEC.md 'Actor identities')." },
+    "prereg_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "config": { "type": "object" },
+    "config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "pins_observed": { "type": "object" },
+    "metrics": { "type": "object" },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usd": { "type": "number", "minimum": 0 },
+        "gpu_hours": { "type": "number", "minimum": 0 },
+        "cumulative_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "role": { "enum": ["rows", "sidecar"] }
+        }
+      }
+    },
+    "exit": { "enum": ["ok", "error", "budget-halt", "killed"] },
+    "error": { "type": ["string", "null"] },
+    "from": { "type": "string" },
+    "to": { "type": "string" },
+    "note": { "type": "string" },
+    "target_seq": { "type": "integer", "minimum": 0 },
+    "reason": { "type": "string", "minLength": 1 },
+    "supersedes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "reuse": {
+      "type": "object",
+      "required": ["producer", "producer_frozen_sha256", "seqs", "row_hashes"],
+      "additionalProperties": false,
+      "properties": {
+        "producer": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "producer_frozen_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "seqs": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
+        "row_hashes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+      }
+    },
+    "audit_path": { "type": "string" },
+    "audit_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

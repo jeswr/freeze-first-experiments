@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grade-reg-1.json",
+  "title": "grade-reg/1 experiment registry record — the frozen pre-registration the grader treats as immutable ground truth. Cross-field constraints that need logic (powered gates, pin recomputation, a catch-all verdict-rule lint, ...) belong to a freeze/pre-registration step; this schema carries the field shapes. `pins.named_pins` is a generic {name -> hex-digest | 'PINNED-AT-INPUTS:<desc>' placeholder} map that content-addresses the experiment's inputs; `pins.analysis_script` pins the grader's analysis code by sha256 and declares the JSON pointers it emits (output_fields). NOTE ON ROLES: role patterns embed the configurable role set from config.py (ROLES); keep the two in sync.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "hypotheses",
+    "prereg_doc",
+    "design",
+    "pins",
+    "analysis_plan_ref",
+    "endpoints",
+    "verdict_rules",
+    "kill_criterion_verbatim",
+    "scope_envelope_verbatim",
+    "budget",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "grade-reg/1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "hypotheses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "prereg_doc": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "anchors": { "type": "array", "items": { "type": "string" } },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "design": {
+      "type": "object",
+      "required": ["independent_vars", "dependent_vars", "seeds"],
+      "additionalProperties": false,
+      "properties": {
+        "independent_vars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "levels"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "levels": { "type": "array", "minItems": 1 }
+            }
+          }
+        },
+        "dependent_vars": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "unit", "better", "definition"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "unit": { "type": "string", "minLength": 1 },
+              "better": { "enum": ["higher", "lower", "n/a"] },
+              "definition": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "arms_mandatory_baselines": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "seeds": { "type": "array", "items": { "type": "integer" } },
+        "n_planned": { "type": "object" }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "required": ["analysis_script"],
+      "additionalProperties": false,
+      "properties": {
+        "named_pins": { "type": "object" },
+        "analysis_script": {
+          "type": "object",
+          "required": ["path", "sha256", "output_fields"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "output_fields": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "pattern": "^/" }
+            }
+          }
+        }
+      }
+    },
+    "analysis_plan_ref": {
+      "type": "object",
+      "required": ["path", "anchor", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "anchor": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "endpoints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "metric", "test"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "role": { "enum": ["primary", "secondary"] },
+          "metric": { "type": "string", "pattern": "^/" },
+          "test": { "type": "string", "minLength": 1 },
+          "smallest_effect_of_interest": {
+            "type": "object",
+            "required": ["type", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "type": "string", "minLength": 1 },
+              "value": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "verdict_rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["verdict", "when"],
+        "additionalProperties": false,
+        "properties": {
+          "verdict": { "enum": ["PASS", "FAIL", "NULL", "INCONCLUSIVE", "INSTRUMENT-INVALID", "CONSTRUCTION-ANOMALY"] },
+          "when": { "type": "object" }
+        }
+      }
+    },
+    "kill_criterion_verbatim": { "type": "string", "minLength": 1 },
+    "scope_envelope_verbatim": { "type": "string", "minLength": 1 },
+    "budget": {
+      "type": "object",
+      "required": ["usd_cap"],
+      "additionalProperties": false,
+      "properties": {
+        "usd_cap": { "type": "number", "minimum": 0 },
+        "compute_hours_cap": { "type": "number", "minimum": 0 },
+        "wall_clock_cap_hours": { "type": "number", "minimum": 0 },
+        "maintainer_signoff": {
+          "type": "object",
+          "required": ["by", "date"],
+          "additionalProperties": false,
+          "properties": {
+            "by": { "type": "string", "pattern": "^(runner|auditor|reviewer|coordinator|writer|maintainer)-[0-9]+$" },
+            "date": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "depends_on": { "type": "array", "items": { "type": "string" } },
+    "runner_constraints": { "type": "object" },
+    "supersedes": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "retro": { "type": "boolean" },
+    "status": { "enum": ["DRAFT", "FROZEN", "RUNNING", "READOUT", "BUDGET-HALT", "CLOSED"] },
+    "frozen_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "frozen_at": { "type": "string", "minLength": 1 },
+    "frozen_by": { "type": "string", "pattern": "^(runner|auditor|reviewer|coordinator|writer)-[0-9]+$" }
+  }
+}

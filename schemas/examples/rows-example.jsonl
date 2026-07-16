@@ -1,0 +1,12 @@
+{"hit":false,"item":0,"latency_us":40}
+{"hit":true,"item":1,"latency_us":41}
+{"hit":true,"item":2,"latency_us":42}
+{"hit":false,"item":3,"latency_us":43}
+{"hit":true,"item":4,"latency_us":44}
+{"hit":true,"item":5,"latency_us":40}
+{"hit":false,"item":6,"latency_us":41}
+{"hit":true,"item":7,"latency_us":42}
+{"hit":true,"item":8,"latency_us":43}
+{"hit":false,"item":9,"latency_us":44}
+{"hit":true,"item":10,"latency_us":40}
+{"hit":true,"item":11,"latency_us":41}

@@ -1,0 +1,145 @@
+{
+  "schema_version": "exp-reg/2",
+  "id": "cache-hitrate-2",
+  "title": "LRU vs. FIFO hit rate, reusing the fifo baseline rows from cache-hitrate-1.",
+  "hypotheses": [
+    "H1: LRU beats FIFO on hit rate at equal cache size, evaluated against reused baseline rows."
+  ],
+  "prereg_doc": {
+    "path": "prereg/cache-hitrate-2.md",
+    "sha256": "7de060bc3c3de7146e08d4cd186cda05a2fad0a6af628a418f7f25d2f6657400"
+  },
+  "design": {
+    "independent_vars": [
+      {
+        "name": "policy",
+        "levels": [
+          "fifo",
+          "lru"
+        ]
+      }
+    ],
+    "dependent_vars": [
+      {
+        "name": "hit_rate",
+        "unit": "fraction",
+        "better": "higher",
+        "definition": "cache hits / total lookups over the pinned trace"
+      }
+    ],
+    "arms_mandatory_baselines": [
+      "fifo (mandatory baseline)",
+      "lru"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "n_planned": {
+      "fifo": 10000,
+      "lru": 10000
+    }
+  },
+  "pins": {
+    "primary_model_hash": "705307dd971104b5b97bea237df11703a681e10ec2f61e6b06bcd8e5f33c7f71",
+    "corpus_hashes": {
+      "request-trace": "a74f39491abfb2dbb08db0780b7f630dfb0f9118673e10d8314e1b296544b3cb"
+    },
+    "artifact_hashes": {
+      "trace-generator": "466e676e9fd52f48bf280897f87772380d54cd0efde669e7239e0209c67c3b5d"
+    },
+    "analysis_script": {
+      "path": "analysis/hitrate.py",
+      "sha256": "1d191ff1bed241db3089a04ceb67ddf5513bbafb652d5381dd31026a0daae24c",
+      "output_fields": [
+        "/hit_rate",
+        "/n"
+      ]
+    },
+    "blocking_pilot": {
+      "artifact": "pilots/cache-hitrate-2-pilot.json",
+      "sha256": "ba340068f8ada56c5e1668402611f0b94e7ead732aa1c0e636ece113b6693905",
+      "verdict": "instrument-ok",
+      "role": "Confirms the trace replay is deterministic before freeze; pilot numbers are instrument-validity only."
+    }
+  },
+  "reused_from": [
+    {
+      "producer": "cache-hitrate-1",
+      "producer_frozen_sha256": "8c46b2ecfddabe70283f818547996c548ae60a03dd61ee9799e49403438626a4",
+      "producer_log_path": "examples/log-example.jsonl",
+      "role": "comparator",
+      "cells": [
+        {
+          "policy": "fifo"
+        }
+      ],
+      "selection_rule": "all-final-rows-matching-declared-cells",
+      "per_item_fields": [
+        "hit",
+        "latency_us"
+      ],
+      "producer_unblinded": false,
+      "comparator_selection": {
+        "basis": "mandatory-baseline-law",
+        "ref": {
+          "path": "prereg/cache-hitrate-2.md",
+          "anchor": "baseline",
+          "sha256": "7de060bc3c3de7146e08d4cd186cda05a2fad0a6af628a418f7f25d2f6657400"
+        },
+        "rule_verbatim": "The fifo arm is the pre-declared mandatory baseline and is reused verbatim."
+      },
+      "outcome_selected_arms": false,
+      "revalidation": {
+        "kind": "overlap-rerun",
+        "n_items": 12,
+        "agreement_metric_pointer": "/agreement",
+        "agreement_bound": 0.99
+      }
+    }
+  ],
+  "analysis_plan_ref": {
+    "path": "prereg/cache-hitrate-2.md",
+    "anchor": "analysis",
+    "sha256": "7de060bc3c3de7146e08d4cd186cda05a2fad0a6af628a418f7f25d2f6657400"
+  },
+  "endpoints": [
+    {
+      "id": "E1",
+      "role": "primary",
+      "metric": "/hit_rate",
+      "test": "paired bootstrap on per-item hits, 10000 resamples, two-sided",
+      "smallest_effect_of_interest": {
+        "type": "absolute-difference",
+        "value": 0.02
+      }
+    }
+  ],
+  "verdict_rules": [
+    {
+      "verdict": "PASS",
+      "when": {
+        "E1": "lower_ci > 0.02"
+      }
+    },
+    {
+      "verdict": "NULL",
+      "when": {
+        "E1": "ci contains 0"
+      }
+    }
+  ],
+  "kill_criterion_verbatim": "Halt and record INSTRUMENT-INVALID if the reused baseline row hashes fail re-verification.",
+  "budget": {
+    "usd_cap": 3,
+    "maintainer_signoff": {
+      "by": "reviewer-1",
+      "date": "2020-01-03T00:00:00Z"
+    }
+  },
+  "status": "FROZEN",
+  "frozen_sha256": "0f228fe50d3e497089a6b26691ff10b2544790a0c2f961700393028b12451e1b",
+  "frozen_at": "2020-01-03T00:00:00Z",
+  "frozen_by": "reviewer-1"
+}

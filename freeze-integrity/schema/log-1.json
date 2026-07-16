@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "log-1.json",
+  "title": "prereg-log/1 append-only log line — one line in <LOG_DIR>/<id>.jsonl. Every line carries seq (strictly increasing from 0) and prev_sha256 (sha256 of the previous line's exact bytes incl. newline; genesis 64 zeros); the hash chain is verified by prereg_core.read_log. Event-conditional requirements (run => phase/config/metrics/exit; reuse => a reuse block matching a frozen record-2 reused_from declaration) and the raw-metrics-only rule are enforced by the append/verdict tooling; this schema carries the field shapes. The 'reuse' event is the in-chain witness of consumed producer rows {producer, producer_frozen_sha256, seqs, row_hashes}. A run row may carry 'supersedes' (a list of row hashes it replaces). artifacts entries may carry role 'rows'/'sidecar' to mark oversized per-item row files that a downstream analysis step expands; the if/else guard below rejects those roles on any non-run event (the empty enum admits no value).",
+  "type": "object",
+  "required": ["schema_version", "seq", "prev_sha256", "ts", "experiment", "event", "runner", "prereg_hash"],
+  "additionalProperties": false,
+  "if": { "required": ["event"], "properties": { "event": { "const": "run" } } },
+  "else": {
+    "description": "Scope guard: on any non-run event an artifacts entry may not carry role 'rows'/'sidecar' (empty enum = no lawful value). additionalProperties:false stays effective at the top level; this branch only constrains further.",
+    "properties": {
+      "artifacts": { "items": { "properties": { "role": { "enum": [] } } } }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": "prereg-log/1" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "prev_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ts": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "experiment": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "event": { "enum": ["run", "status", "unblind", "audit-ref", "note", "supersede", "reuse"] },
+    "phase": { "enum": ["smoke", "mock", "exploratory", "final"] },
+    "runner": { "type": "string", "pattern": "^(operator|auditor|coordinator|reviewer|analyst)-[0-9]+$" },
+    "prereg_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "config": { "type": "object" },
+    "config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "pins_observed": { "type": "object" },
+    "metrics": { "type": "object" },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usd": { "type": "number", "minimum": 0 },
+        "gpu_hours": { "type": "number", "minimum": 0 },
+        "cumulative_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "role": { "enum": ["rows", "sidecar"] }
+        }
+      }
+    },
+    "exit": { "enum": ["ok", "error", "budget-halt", "killed"] },
+    "error": { "type": ["string", "null"] },
+    "from": { "type": "string" },
+    "to": { "type": "string" },
+    "note": { "type": "string" },
+    "target_seq": { "type": "integer", "minimum": 0 },
+    "reason": { "type": "string", "minLength": 1 },
+    "supersedes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "reuse": {
+      "type": "object",
+      "required": ["producer", "producer_frozen_sha256", "seqs", "row_hashes"],
+      "additionalProperties": false,
+      "properties": {
+        "producer": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "producer_frozen_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "seqs": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
+        "row_hashes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+      }
+    },
+    "audit_path": { "type": "string" },
+    "audit_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

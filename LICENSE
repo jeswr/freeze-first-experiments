@@ -1,0 +1,35 @@
+LICENSE — note (the license choice is the repository owner's to set)
+
+This kit ships WITHOUT a license grant yet. Under default copyright law that
+means "all rights reserved" and no one may reuse it until the owner chooses and
+applies a license. This file records a recommendation, not a grant.
+
+RECOMMENDED: Apache License 2.0
+-------------------------------
+For a general-purpose, dependency-free toolkit intended for broad reuse and
+possible outside contribution, Apache-2.0 is the recommended choice:
+
+  * permissive (like MIT) — reuse, modification, and redistribution allowed,
+    including in closed-source and commercial work;
+  * adds an explicit patent grant from contributors, which bare MIT lacks —
+    valuable protection for methodology/tooling that others may build on;
+  * defines contribution terms explicitly, easing outside contributions.
+
+If you prefer the shortest possible permissive license and do not need the
+patent grant, the MIT License is a fine alternative.
+
+TO APPLY Apache-2.0 (owner action)
+----------------------------------
+1. Replace the entire contents of this file with the official Apache-2.0 text
+   from https://www.apache.org/licenses/LICENSE-2.0.txt
+2. Fill the copyright line in the appendix:
+       Copyright [YEAR] [COPYRIGHT HOLDER]
+3. (Optional) add a short NOTICE file and per-file SPDX headers:
+       # SPDX-License-Identifier: Apache-2.0
+
+TO APPLY MIT instead
+--------------------
+Replace this file with the MIT License text and fill in
+"Copyright (c) [YEAR] [COPYRIGHT HOLDER]".
+
+Until one of the above is done, treat this code as all-rights-reserved.

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "exp-amend-1.json",
+  "title": "exp-amend/1 amendment record. Amendments never modify the frozen pre-registration file; the verdict tool applies valid ones in seq order as an overlay. Field shapes only; validity logic (the design-amendment cutoff, the ops-path whitelist, and the pre-authorization pointer) is enforced by the verdict tool. See SPEC.md section 'Amendments'.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "experiment",
+    "seq",
+    "date",
+    "author",
+    "kind",
+    "rationale",
+    "patch"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "exp-amend/1"
+    },
+    "experiment": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "ops",
+        "design",
+        "pre-authorized-fallback"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patch": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "op",
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "enum": [
+              "add",
+              "replace",
+              "remove"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "value": {}
+        }
+      }
+    },
+    "pre_authorized_by": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "unblinding_state_at_write": {
+      "enum": [
+        "pre",
+        "post"
+      ]
+    }
+  }
+}
